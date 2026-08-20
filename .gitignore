@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Supabase 키 등 로컬 환경변수
+.env
