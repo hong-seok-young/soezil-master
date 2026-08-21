@@ -32,6 +32,8 @@ export function ActiveSessionBar() {
       style={[styles.wrap, { bottom: TabBarHeight + insets.bottom + Spacing.sm }]}>
       <Pressable
         onPress={() => router.push(`/workout/${detail.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`진행 중인 운동 ${detail.name} 이어서 하기`}
         style={({ pressed }) => [
           styles.pill,
           {

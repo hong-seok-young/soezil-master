@@ -806,15 +806,15 @@ export async function routineFromSession(sessionId: string, name: string): Promi
 
   const rows = await all<PlanRow>(SESSION_PLAN_SQL, [sessionId]);
 
-  // 세션 운동 단위로 세트를 모은다. 쿼리가 sort_order 순이라 삽입 순서가 곧 루틴 순서다.
-  const order: string[] = [];
-  const grouped = new Map<string, { head: PlanRow; sets: SessionSet[] }>();
+  // 세션 운동 단위로 세트를 모은다. 쿼리가 sort_order 순이라 배열에 담은 순서가 곧 루틴 순서다.
+  const plan: { head: PlanRow; sets: SessionSet[] }[] = [];
+  const bySessionExercise = new Map<string, { head: PlanRow; sets: SessionSet[] }>();
   for (const row of rows) {
-    let entry = grouped.get(row.se_id);
+    let entry = bySessionExercise.get(row.se_id);
     if (!entry) {
       entry = { head: row, sets: [] };
-      grouped.set(row.se_id, entry);
-      order.push(row.se_id);
+      bySessionExercise.set(row.se_id, entry);
+      plan.push(entry);
     }
     if (row.set_id !== null) entry.sets.push(mapPlanSet(row, row.set_id));
   }
@@ -834,10 +834,7 @@ export async function routineFromSession(sessionId: string, name: string): Promi
     dirty: true,
   };
 
-  const items: RoutineItem[] = order.map((seId, index) => {
-    const entry = grouped.get(seId);
-    const sets = entry ? entry.sets : [];
-    const head = entry ? entry.head : null;
+  const items: RoutineItem[] = plan.map(({ head, sets }, index) => {
     // 볼륨에 잡히는 세트(웜업 제외, 완료된 것)가 그 운동의 '실제로 한 만큼'이다.
     const counted = sets.filter(countsForVolume);
     // 완료 세트가 없으면 기록된 세트 수로, 그것도 없으면 기본값으로 채운다.
@@ -847,14 +844,14 @@ export async function routineFromSession(sessionId: string, name: string): Promi
       id: newId(),
       userId,
       routineId: routine.id,
-      exerciseId: head ? head.exercise_id : '',
+      exerciseId: head.exercise_id,
       sortOrder: index,
       targetSets,
       targetReps: modeReps(source),
       targetWeight: maxWeight(source),
-      restSec: head ? head.se_rest_sec : REST_SEC_BY_GROUP.etc,
-      memo: head ? head.se_memo : null,
-      supersetGroup: head ? head.se_superset_group : null,
+      restSec: head.se_rest_sec,
+      memo: head.se_memo,
+      supersetGroup: head.se_superset_group,
       updatedAt: now,
       deletedAt: null,
       dirty: true,

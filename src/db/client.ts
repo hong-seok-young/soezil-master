@@ -9,16 +9,25 @@ import { DATABASE_NAME, DATABASE_VERSION, MIGRATIONS } from './schema';
 let handle: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
-/** 열려 있는 DB 핸들. initDatabase() 이전에도 쿼리는 가능하지만 테이블이 없을 수 있다. */
+/**
+ * 열려 있는 DB 핸들.
+ *
+ * initDatabase() 가 끝난 뒤에만 부른다(앱 루트가 부팅 시 보장한다). 웹에서는 DB 가 WASM 워커
+ * 위에서 돌아가기 때문에 openDatabaseSync 로 열면 워커 준비를 기다리다 "Sync operation timeout"
+ * 이 난다. 그래서 여는 것은 항상 비동기로 하고, 여기서는 이미 열린 핸들만 돌려준다.
+ */
 export function db(): SQLite.SQLiteDatabase {
-  handle ??= SQLite.openDatabaseSync(DATABASE_NAME);
+  if (handle == null) {
+    throw new Error('DB 가 아직 열리지 않았습니다. initDatabase() 를 먼저 호출하세요.');
+  }
   return handle;
 }
 
 /** 앱 시작 시 한 번 호출. 두 번 이상 불려도 같은 Promise 를 돌려준다. */
 export function initDatabase(): Promise<SQLite.SQLiteDatabase> {
   initPromise ??= (async () => {
-    const database = db();
+    const database = await SQLite.openDatabaseAsync(DATABASE_NAME);
+    handle = database;
     await database.execAsync(`PRAGMA journal_mode = 'wal';`);
     await database.execAsync('PRAGMA foreign_keys = ON;');
 

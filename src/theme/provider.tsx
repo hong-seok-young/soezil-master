@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, use, useCallback, useMemo, useState } from 'react';
 import { useColorScheme as useRNColorScheme } from 'react-native';
 
 import { getItem, setItem } from '@/lib/kv';
@@ -25,12 +25,12 @@ export const ThemeCtx = createContext<ThemeCtxValue>({
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useRNColorScheme();
-  const [mode, setModeState] = useState<ThemeMode>('system');
-
-  useEffect(() => {
+  // kv 는 동기 API 이므로 초기값에서 바로 읽는다. effect 로 미루면 첫 프레임이 잘못된
+  // 테마로 그려지고(깜빡임), React Compiler 의 "effect 안 동기 setState" 규칙도 위반한다.
+  const [mode, setModeState] = useState<ThemeMode>(() => {
     const saved = getItem(KV_KEY);
-    if (saved === 'dark' || saved === 'light' || saved === 'system') setModeState(saved);
-  }, []);
+    return saved === 'dark' || saved === 'light' || saved === 'system' ? saved : 'system';
+  });
 
   const setMode = useCallback((m: ThemeMode) => {
     setModeState(m);

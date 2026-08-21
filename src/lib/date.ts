@@ -54,6 +54,16 @@ export function monthRange(d: Date | number = new Date()): { start: number; end:
   return { start: startOfMonth(d).getTime(), end: endOfMonth(d).getTime() };
 }
 
+/** 그 주의 월요일 0시. 주 시작 규칙을 호출자가 다시 정하지 않게 감싼다. */
+export function weekStartMon(d: Date | number = new Date()): Date {
+  return startOfWeek(d, WEEK_OPTS);
+}
+
+/** 그 주의 일요일 23:59:59.999. */
+export function weekEndMon(d: Date | number = new Date()): Date {
+  return endOfWeek(d, WEEK_OPTS);
+}
+
 export function shiftWeek(d: Date | number, delta: number): Date {
   return addDays(startOfWeek(d, WEEK_OPTS), delta * 7);
 }
