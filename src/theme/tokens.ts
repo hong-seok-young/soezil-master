@@ -4,10 +4,6 @@
  * 다크 우선(dark-first) 팔레트. 헬스장 조명 아래에서 한 손으로 쓰기 좋게
  * 명도 대비를 크게 잡고, 액센트는 볼트 오렌지 하나로 통일한다.
  */
-import '@/global.css';
-
-import { Platform } from 'react-native';
-
 /** 부위별 볼륨 히트맵/차트에 쓰는 시리즈 색. 순서 고정(인덱스로 참조). */
 export const ChartSeries = [
   '#FF5C00',
@@ -136,12 +132,6 @@ export const FontWeight = {
   bold: '700',
   heavy: '800',
 } as const;
-
-export const Fonts = Platform.select({
-  ios: { sans: 'system-ui', rounded: 'ui-rounded', mono: 'ui-monospace' },
-  web: { sans: 'var(--font-display)', rounded: 'var(--font-rounded)', mono: 'var(--font-mono)' },
-  default: { sans: 'normal', rounded: 'normal', mono: 'monospace' },
-})!;
 
 /** 숫자를 표에서 세로로 정렬시킨다. 무게/횟수 표기에 항상 붙일 것. */
 export const TabularNums = { fontVariant: ['tabular-nums' as const] };
