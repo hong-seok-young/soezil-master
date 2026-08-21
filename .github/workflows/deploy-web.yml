@@ -1,0 +1,68 @@
+# main 에 푸시하면 웹 버전을 GitHub Pages 로 배포한다.
+#
+# 앱은 로컬 SQLite 만 쓰기 때문에 서버가 필요 없다. 정적 파일만 올리면 그대로 동작한다.
+# (expo-sqlite 의 웹 빌드는 SharedArrayBuffer 없이도 동작하므로 Pages 가 COOP/COEP 헤더를
+#  못 넣는 것은 문제가 되지 않는다.)
+name: 웹 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 배포는 항상 마지막 것만 유효하다. 앞선 실행은 취소한다.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 정적 빌드
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 타입 검사
+        run: npx tsc --noEmit
+
+      - name: 웹 정적 export
+        run: npx expo export --platform web
+
+      - name: Pages 용 후처리
+        run: |
+          # Expo 가 생성하는 _expo/ 디렉터리가 Jekyll 에 의해 무시되지 않게 한다.
+          touch dist/.nojekyll
+          # /workout/<id> 처럼 동적 경로를 직접 새로고침하면 해당 파일이 없어 404 가 난다.
+          # Pages 는 404 에 404.html 을 주므로, 여기에 앱 셸을 넣어 클라이언트 라우팅이
+          # 주소를 이어받게 한다.
+          cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: 배포
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
