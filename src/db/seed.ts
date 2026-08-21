@@ -46,10 +46,23 @@ ON CONFLICT(id) DO UPDATE SET
   deleted_at = NULL,
   dirty = 0`;
 
-/** 시드 배열이 바뀌었는지만 알면 되므로 개수 + 마지막 슬러그로 충분하다. */
+/**
+ * 시드 배열이 바뀌었는지 판단하는 서명.
+ *
+ * 개수와 마지막 슬러그만 보면 "부위를 잘못 넣었던 걸 고친" 경우처럼 항목 수가 그대로인 수정이
+ * 기존 설치에 영원히 반영되지 않는다. 그래서 재시드가 필요한 필드를 훑어 해시한다.
+ * 276개 * 한 번뿐이라 비용은 무시할 수 있다(FNV-1a).
+ */
 function seedSignature(): string {
-  const last = EXERCISE_SEEDS[EXERCISE_SEEDS.length - 1];
-  return `${EXERCISE_SEEDS.length}:${last ? last.slug : ''}`;
+  let hash = 0x811c9dc5;
+  for (const seed of EXERCISE_SEEDS) {
+    const key = `${seed.slug}|${seed.name}|${seed.bodyPart}|${seed.secondary.join(',')}|${seed.equipment}|${seed.trackType}|${seed.bodyweightFactor ?? ''}`;
+    for (let i = 0; i < key.length; i += 1) {
+      hash ^= key.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+  }
+  return `${EXERCISE_SEEDS.length}:${(hash >>> 0).toString(16)}`;
 }
 
 function seedParams(seed: ExerciseSeed, index: number, now: number): SQLParam[] {
